@@ -29,8 +29,11 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Install dependencies
-        run: npm install
+        run: bun install --frozen-lockfile
 
       - name: Build the frontend
         run: npm run build -- --base=/amzn-copilot-app/
