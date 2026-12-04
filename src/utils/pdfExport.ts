@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { OpportunitySession } from '../types/copilot';
+import { getPursuitRating } from './pursuitRating';
 
 function addFooterPageNumbers(doc: jsPDF, footerLabel: string) {
   const totalPages = doc.getNumberOfPages();
@@ -20,6 +21,7 @@ function addFooterPageNumbers(doc: jsPDF, footerLabel: string) {
 export function downloadInternalReportPdf(session: OpportunitySession): void {
   const analysis = session.analysis;
   if (!analysis) return;
+  const pursuitRating = getPursuitRating(analysis);
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -69,9 +71,23 @@ export function downloadInternalReportPdf(session: OpportunitySession): void {
     y += boxH + 6;
   }
 
-  // Decision Summary Table
   autoTable(doc, {
     startY: y,
+    head: [[`Pursuit rating ${pursuitRating.score} / 5`, 'Decision reasoning']],
+    body: [
+      ['Recommendation basis', pursuitRating.rationale],
+      ...pursuitRating.criteria.map((criterion) => [criterion.label, criterion.detail]),
+    ],
+    theme: 'grid',
+    headStyles: { fillColor: [23, 43, 63], textColor: 255, fontSize: 8.5 },
+    bodyStyles: { fontSize: 8.5, textColor: [23, 43, 63] },
+    columnStyles: { 0: { cellWidth: 48 } },
+    margin: { left: 14, right: 14, bottom: 17 },
+  });
+
+  // Decision Summary Table
+  autoTable(doc, {
+    startY: (doc as any).lastAutoTable.finalY + 8,
     head: [['Metric', 'Value', 'Basis / Note']],
     body: [
       [
