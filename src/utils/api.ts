@@ -60,10 +60,19 @@ export async function signInUser(payload: {
   return data;
 }
 
+function workspaceFetch(path: string, init: RequestInit) {
+  if (import.meta.env.VITE_AUTH_MODE !== 'supabase') return fetch(path, init);
+
+  const headers = new Headers(init.headers);
+  headers.set('apikey', import.meta.env.VITE_SUPABASE_PUBLIC_KEY);
+  const url = new URL(`/functions/v1/copilot-workspace${path}`, import.meta.env.VITE_SUPABASE_URL);
+  return fetch(url, { ...init, headers });
+}
+
 export async function fetchSamplePacks(
   token: string
 ): Promise<{ id: string; label: string; description: string }[]> {
-  const res = await fetch('/api/samples', {
+  const res = await workspaceFetch('/api/samples', {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json().catch(() => ({}));
@@ -75,7 +84,7 @@ export async function createOpportunitySession(
   token: string,
   sampleId?: string
 ): Promise<OpportunitySession> {
-  const res = await fetch('/api/opportunities/session', {
+  const res = await workspaceFetch('/api/opportunities/session', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -95,7 +104,7 @@ export async function uploadOpportunityFiles(
 ): Promise<OpportunitySession> {
   const form = new FormData();
   Array.from(files).forEach((f) => form.append('files', f));
-  const res = await fetch(`/api/opportunities/${encodeURIComponent(sessionId)}/upload`, {
+  const res = await workspaceFetch(`/api/opportunities/${encodeURIComponent(sessionId)}/upload`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     body: form,
@@ -113,7 +122,7 @@ export async function replaceOpportunitySource(
 ): Promise<OpportunitySession> {
   const form = new FormData();
   form.append('file', file);
-  const res = await fetch(
+  const res = await workspaceFetch(
     `/api/opportunities/${encodeURIComponent(sessionId)}/replace-source/${encodeURIComponent(sourceId)}`,
     {
       method: 'POST',
@@ -131,7 +140,7 @@ export async function removeOpportunitySource(
   sessionId: string,
   sourceId: string
 ): Promise<OpportunitySession> {
-  const res = await fetch(
+  const res = await workspaceFetch(
     `/api/opportunities/${encodeURIComponent(sessionId)}/sources/${encodeURIComponent(sourceId)}`,
     {
       method: 'DELETE',
@@ -148,7 +157,7 @@ export async function analyzeOpportunity(
   sessionId: string,
   payload: { accountName: string; crmId: string; pastedContext: string }
 ): Promise<OpportunitySession> {
-  const res = await fetch(`/api/opportunities/${encodeURIComponent(sessionId)}/analyze`, {
+  const res = await workspaceFetch(`/api/opportunities/${encodeURIComponent(sessionId)}/analyze`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -175,7 +184,7 @@ export async function submitReviewDecision(
         resolutionNote?: string;
       }
 ): Promise<OpportunitySession> {
-  const res = await fetch(`/api/opportunities/${encodeURIComponent(sessionId)}/review`, {
+  const res = await workspaceFetch(`/api/opportunities/${encodeURIComponent(sessionId)}/review`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -193,7 +202,7 @@ export async function updateProposalConfig(
   sessionId: string,
   payload: { selectedScenarioId?: string; rateMode?: 'omit' | 'include' }
 ): Promise<OpportunitySession> {
-  const res = await fetch(
+  const res = await workspaceFetch(
     `/api/opportunities/${encodeURIComponent(sessionId)}/proposal-config`,
     {
       method: 'POST',

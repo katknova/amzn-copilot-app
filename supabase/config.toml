@@ -1,0 +1,5 @@
+project_id = "amzn-copilot-app"
+
+[functions.copilot-workspace]
+verify_jwt = true
+entrypoint = "./functions/copilot-workspace/index.js"

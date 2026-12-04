@@ -7,3 +7,5 @@ coverage/
 .env*
 !.env.example
 /public/assets/aistudio/
+/supabase/.temp/
+/supabase/functions/copilot-workspace/workspace.generated.mjs

@@ -1,4 +1,5 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { ApiError, GoogleGenAI, Type } from '@google/genai';
+import type { GenerateContentParameters } from '@google/genai';
 import {
   CitedFact,
   ProposalDraft,
@@ -7,7 +8,8 @@ import {
 } from '../src/types/copilot.js';
 
 function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const hostedKey = process.env.COPILOT_WORKSPACE_GEMINI_API_KEY;
+  const apiKey = hostedKey ?? process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw new Error(
       'GEMINI_API_KEY is not configured. Add your Gemini API key in Settings > Secrets to run AI extraction.'
@@ -16,11 +18,24 @@ function getGeminiClient(): GoogleGenAI {
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
+      ...(hostedKey ? { timeout: 30_000, retryOptions: { attempts: 1 } } : {}),
       headers: {
         'User-Agent': 'aistudio-build',
       },
     },
   });
+}
+
+async function generateContent(params: Omit<GenerateContentParameters, 'model'>) {
+  const { models } = getGeminiClient();
+  try {
+    return await models.generateContent({ ...params, model: 'gemini-4-hydrogen' });
+  } catch (error) {
+    const retryable = error instanceof ApiError && [408, 429, 502, 503, 504].includes(error.status);
+    const timedOut = error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name);
+    if (!retryable && !timedOut) throw error;
+    return models.generateContent({ ...params, model: 'gemini-3.5-flash' });
+  }
 }
 
 export interface ConflictDetectionFromAI {
@@ -55,8 +70,6 @@ export async function extractFactsWithGemini(
     throw new Error('At least one parsed source or pasted note is required before analysis.');
   }
 
-  const ai = getGeminiClient();
-
   const sourcePayload = parsedSources.map((s) => ({
     sourceId: s.id,
     filename: s.filename,
@@ -77,8 +90,7 @@ Pay special attention to:
 - Any conflicting values across different sources or sections (report them in conflicts).
 - Any unverified mandatory requirements (e.g., 3 delivery attempts when standard is 2, unverified peak surge capacity, unverified tech SLA commitments).`;
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
+  const response = await generateContent({
     contents: `Account hint: ${accountNameHint || 'Unspecified Account'}\n\nSources JSON:\n${JSON.stringify(sourcePayload, null, 2)}`,
     config: {
       systemInstruction,
@@ -299,8 +311,6 @@ export async function draftProposalAndRationaleWithGemini(params: {
   verdictRationale: string;
   proposalDraft: ProposalDraft;
 }> {
-  const ai = getGeminiClient();
-
   const systemInstruction = `You are drafting commercial text for Amazon Shipping Iberia (Spain & Balearics B2C delivery).
 Strictly ground all statements in the provided facts.
 CRITICAL RULES FOR THE CUSTOMER PROPOSAL:
@@ -308,8 +318,7 @@ CRITICAL RULES FOR THE CUSTOMER PROPOSAL:
 - Do NOT commit to unverified peak capacity or 3 delivery attempts; state standard 2 delivery attempts and note peak surge requires operational sign-off.
 - Keep language clear, concise, professional, and customer-facing.`;
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
+  const response = await generateContent({
     contents: `Draft a crisp verdictRationale (2 sentences max) for the internal report and a complete customer-facing ProposalDraft JSON based on:\n${JSON.stringify(params, null, 2)}`,
     config: {
       systemInstruction,

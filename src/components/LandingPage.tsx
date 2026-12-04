@@ -4,7 +4,7 @@ import { SortingHubIllustration } from './LogisticsIllustration';
 import { AuthUser, signInUser, signUpUser } from '../utils/api';
 
 interface LandingPageProps {
-  onAuthenticated: (token: string, user: AuthUser) => void;
+  onAuthenticated?: (token: string, user: AuthUser) => void;
   signIn?: typeof signInUser;
   signUp?: typeof signUpUser;
 }
@@ -92,12 +92,12 @@ export function LandingPage({
         }
         if (res.token && res.user) {
           closeDialog();
-          onAuthenticated(res.token, res.user);
+          onAuthenticated?.(res.token, res.user);
         }
       } else {
         const res = await signIn({ email: trimmedEmail, password });
         closeDialog();
-        onAuthenticated(res.token, res.user);
+        onAuthenticated?.(res.token, res.user);
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Authentication failed.');

@@ -23,10 +23,18 @@ import {
   downloadProposalPdf,
 } from './utils/pdfExport';
 
-export default function App() {
+interface HostedAuth {
+  token: string;
+  user: AuthUser;
+  signOut: () => Promise<void>;
+}
+
+export default function App({ hostedAuth }: { hostedAuth?: HostedAuth }) {
   // Auth token kept strictly in React memory (never persisted to localStorage/sessionStorage)
-  const [authToken, setAuthToken] = useState<string | null>(null);
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [localToken, setAuthToken] = useState<string | null>(null);
+  const [localUser, setAuthUser] = useState<AuthUser | null>(null);
+  const authToken = hostedAuth?.token ?? localToken;
+  const authUser = hostedAuth?.user ?? localUser;
   const [session, setSession] = useState<OpportunitySession | null>(null);
   const [samples, setSamples] = useState<
     { id: string; label: string; description: string }[]
@@ -51,14 +59,31 @@ export default function App() {
     if (loadedSamples.length > 0) setSamples(loadedSamples);
   }, []);
 
+  const started = useRef(false);
   useEffect(() => {
-    if (!authToken) return;
+    if (!authToken || started.current) return;
+    started.current = true;
     initSession(authToken).catch((err) => {
       setErrorMessage(
         err instanceof Error ? err.message : 'Unable to start opportunity session.'
       );
     });
   }, [authToken, initSession]);
+
+  const signOut = async () => {
+    try {
+      if (hostedAuth) {
+        await hostedAuth.signOut();
+        return;
+      }
+      started.current = false;
+      setAuthToken(null);
+      setAuthUser(null);
+      setSession(null);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Sign-out failed. Try again.');
+    }
+  };
 
   const handleLoadSample = async (sampleId: string) => {
     if (!authToken) return;
@@ -270,6 +295,12 @@ export default function App() {
           {errorMessage && (
             <p className="text-[14px] text-on-critical mt-2">{errorMessage}</p>
           )}
+          {errorMessage && (
+            <div className="mt-4 flex justify-center gap-4 text-sm font-semibold">
+              <button type="button" onClick={() => initSession(authToken).catch((error: Error) => setErrorMessage(error.message))}>Try again</button>
+              <button type="button" onClick={signOut}>Sign out</button>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -284,11 +315,7 @@ export default function App() {
       <WorkspaceLayout
         session={session}
         userEmail={authUser?.email}
-        onSignOut={() => {
-          setAuthToken(null);
-          setAuthUser(null);
-          setSession(null);
-        }}
+        onSignOut={signOut}
         onNavigateStage={handleNavigateStage}
         onNewOpportunity={() => initSession(authToken)}
         onDownloadReportPdf={() => {
