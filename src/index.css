@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  /* Landing tokens */
+  --color-amazon-navy: #232F3E;
+  --color-amazon-orange: #FF9900;
+  --color-deep-orange: #8D5100;
+  --color-landing-fog: #F5F7F8;
+  --color-landing-wash: #E9EEF1;
+  --color-landing-slate: #46596A;
+  --color-landing-rule: #CDD7DE;
+
+  /* Workspace tokens */
+  --color-shell: #172B3F;
+  --color-cyan-cue: #34C3F3;
+  --color-primary: #0057A8;
+  --color-primary-hover: #003F7A;
+  --color-canvas: #F4F7FA;
+  --color-surface: #FFFFFF;
+  --color-ink: #172B3F;
+  --color-secondary-text: #455A70;
+  --color-divider: #D8E2EC;
+  --color-control-border: #73869A;
+
+  /* Semantic tokens */
+  --color-info: #EAF5FF;
+  --color-on-info: #0057A8;
+  --color-success: #E8F5EE;
+  --color-on-success: #216241;
+  --color-caution: #FFF4D8;
+  --color-on-caution: #784800;
+  --color-critical: #FDEDEC;
+  --color-on-critical: #A12723;
+
+  /* Typography */
+  --font-display: "Geist", Arial, sans-serif;
+  --font-sans: "Open Sans", Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-canvas);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+  }
+
+  dialog::backdrop {
+    background-color: rgba(23, 43, 63, 0.52);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

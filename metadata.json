@@ -1,0 +1,6 @@
+{
+  "name": "Amazon Shipping — Enterprise Opportunity Copilot",
+  "description": "Assess enterprise B2C parcel opportunities across Spain and Portugal with cited evidence, service-fit validation, margin-checked pricing scenarios, and customer proposal export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
