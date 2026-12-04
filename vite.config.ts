@@ -2,9 +2,26 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
-export default defineConfig(() => {
+function isPublicSupabaseKey(key: string | undefined) {
+  if (key?.startsWith('sb_publishable_')) return true;
+  try {
+    const payload = JSON.parse(Buffer.from(key?.split('.')[1] ?? '', 'base64url').toString());
+    return payload.role === 'anon';
+  } catch {
+    return false;
+  }
+}
+
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  if (env.VITE_AUTH_MODE === 'supabase') {
+    if (!env.VITE_SUPABASE_URL?.startsWith('https://') || !isPublicSupabaseKey(env.VITE_SUPABASE_PUBLIC_KEY)) {
+      throw new Error('Supabase browser auth requires an HTTPS project URL and a publishable or legacy anon key.');
+    }
+  }
+
   return {
     plugins: [
       react(),

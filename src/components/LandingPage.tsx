@@ -5,9 +5,15 @@ import { AuthUser, signInUser, signUpUser } from '../utils/api';
 
 interface LandingPageProps {
   onAuthenticated: (token: string, user: AuthUser) => void;
+  signIn?: typeof signInUser;
+  signUp?: typeof signUpUser;
 }
 
-export function LandingPage({ onAuthenticated }: LandingPageProps) {
+export function LandingPage({
+  onAuthenticated,
+  signIn = signInUser,
+  signUp = signUpUser,
+}: LandingPageProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
@@ -70,7 +76,7 @@ export function LandingPage({ onAuthenticated }: LandingPageProps) {
     setInfoMsg('');
     try {
       if (authTab === 'signup') {
-        const res = await signUpUser({
+        const res = await signUp({
           email: trimmedEmail,
           password,
           fullName: fullName.trim(),
@@ -80,6 +86,7 @@ export function LandingPage({ onAuthenticated }: LandingPageProps) {
             res.message ||
               'Account created. Check your email to confirm your address before signing in.'
           );
+          setPassword('');
           setAuthTab('signin');
           return;
         }
@@ -88,7 +95,7 @@ export function LandingPage({ onAuthenticated }: LandingPageProps) {
           onAuthenticated(res.token, res.user);
         }
       } else {
-        const res = await signInUser({ email: trimmedEmail, password });
+        const res = await signIn({ email: trimmedEmail, password });
         closeDialog();
         onAuthenticated(res.token, res.user);
       }
