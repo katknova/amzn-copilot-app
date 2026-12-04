@@ -293,7 +293,7 @@ export function parsePastedContext(text: string): SourceDocument | null {
     id: 'src-pasted',
     filename: 'Pasted discovery & CRM context',
     mimeType: 'text/plain',
-    sizeBytes: Buffer.byteLength(trimmed, 'utf8'),
+    sizeBytes: new TextEncoder().encode(trimmed).byteLength,
     status: 'parsed',
     statusMessage: `${sections.length} context block${sections.length === 1 ? '' : 's'} parsed`,
     locationCount: sections.length,
